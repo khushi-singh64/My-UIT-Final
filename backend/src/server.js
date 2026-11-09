@@ -22,13 +22,31 @@ if (!process.env.JWT_SECRET || !process.env.MONGODB_URI)
   throw new Error("MONGODB_URI and JWT_SECRET are required.");
 const app = express();
 app.set("trust proxy", 1);
-const allowedClientOrigins = (process.env.CLIENT_URL || (process.env.NODE_ENV === "production" ? "" : "http://localhost:5173"))
-  .split(",").map((origin) => origin.trim()).filter(Boolean);
-if (process.env.NODE_ENV === "production" && !allowedClientOrigins.length) throw new Error("CLIENT_URL must contain the deployed frontend origin in production.");
-app.use(cors({ origin: (origin, callback) => {
-  if (!origin || allowedClientOrigins.includes(origin)) return callback(null, true);
-  return callback(new Error("Origin is not allowed by CORS."));
-} }));
+// Allowed frontend origins
+const normalizeOrigin = (origin) => origin.trim().replace(/\/+$/, "").toLowerCase();
+const allowedClientOrigins = new Set([
+  ...(process.env.CLIENT_URL || "").split(","),
+  "https://my-uit-final.vercel.app",
+  "https://my-uit-final-42p5pp4lo-khushivijaysingh.vercel.app",
+  "http://localhost:5173",
+].map(normalizeOrigin).filter(Boolean));
+
+// CORS configuration
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || allowedClientOrigins.has(normalizeOrigin(origin))) {
+      return callback(null, true);
+    }
+    console.error("Blocked CORS origin:", origin);
+    return callback(new Error("Origin is not allowed by CORS."));
+  },
+  methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE", "OPTIONS"],
+  optionsSuccessStatus: 204,
+};
+
+// Handle browser preflight requests before they reach API routes.
+app.options(/.*/, cors(corsOptions));
+app.use(cors(corsOptions));
 app.use(express.json({ limit: "100mb" }));
 app.use("/uploads", express.static(uploadsDirectory, { immutable: true, maxAge: "1y" }));
 app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
