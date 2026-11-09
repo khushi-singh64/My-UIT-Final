@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: my-uit-api
+    runtime: node
+    plan: starter
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: EMAIL_USER
+        sync: false
+      - key: EMAIL_PASSWORD
+        sync: false
+      - key: UPLOADS_DIR
+        value: /var/data/uploads
+    disk:
+      name: my-uit-uploads
+      mountPath: /var/data
+      sizeGB: 10
